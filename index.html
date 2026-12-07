@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大小寫字母教室</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:EngTRESS;src:url(font/EngTRESS-A.ttf) format("truetype");font-display:block}
+/* VOICE: warm, bright, classroom-at-the-front-of-the-room; few words, huge letters.
+   IDEA: the 四線三格 English handwriting sheet every first grader writes on.
+   PICTURE: giant EngTRESS school-manuscript letters sitting exactly on ruled lines; handwriting strokes are written beside them on the same lines.
+   COLOUR and TYPE: paper white, ruled blue, red baseline, pencil yellow accent; EngTRESS A (classroom manuscript font supplied by the teacher).
+   LAYOUT: tabs on top, the sheet fills the screen, stroke demo shares the same sheet, big buttons below. */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#14202e);--ink:light-dark(#1d2633,#f3f1ea);--line:light-dark(#7aa7d8,#4f7aa8);--base:light-dark(#e0453a,#ff6b5f);--acc:#ffc928;--card:light-dark(#ffffff,#1b2a3b);--mute:light-dark(#5d6672,#a9b3bf);--ok:#2f9e5a;--tnr:EngTRESS,"Andika",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(3vw,12px);border-bottom:2px solid var(--line)}
+h1{font-size:22px;margin:0 auto 0 0;line-height:1.1}
+button,select{font:inherit;font-weight:700;min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#1d2633;border-color:#1d2633}
+#play{background:var(--base);color:#fff;border-color:var(--base)}
+main{flex:1;display:flex;flex-direction:column;padding:12px max(3vw,12px) 20px;gap:14px}
+.fig{position:relative;min-height:220px;background:var(--card);border-radius:20px;box-shadow:0 6px 0 light-dark(#e9e2cc,#0c141d)}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+main>.fig{flex:1}
+#ink{touch-action:none;cursor:crosshair}
+.ptop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ptop b{font-size:17px}
+.cap{margin-left:auto;font-size:20px;font-weight:700;color:var(--base)}
+.ptop button{min-height:40px;padding:2px 12px;font-size:15px}
+svg .ln{stroke:var(--line);stroke-width:3}svg .bl{stroke:var(--base);stroke-width:5}svg .dash{stroke-dasharray:14 10}
+svg .zone{fill:var(--acc);opacity:.3}
+svg .lab{fill:var(--mute);font:700 30px "Noto Sans TC",sans-serif;dominant-baseline:central}
+svg .tn{fill:var(--ink);font-family:var(--tnr);font-weight:400}
+svg.faint .tn{opacity:.18}
+svg .sep{stroke:var(--mute);stroke-width:3;stroke-dasharray:4 10}
+svg .st{fill:none;stroke:var(--ink);stroke-width:22;stroke-linecap:butt;stroke-linejoin:round}
+svg .st.dot{stroke-linecap:round}
+svg .st.cur{stroke:var(--base)}
+svg .ga{fill:none;stroke:var(--base);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+svg .gn{fill:var(--base);font:800 38px "Noto Sans TC",sans-serif;text-anchor:middle;dominant-baseline:central}
+svg.noguide .guide{display:none}
+svg .start{fill:var(--ok);stroke:#fff;stroke-width:4}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.bar button{min-width:96px;font-size:19px}
+.strip{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.strip button{min-width:52px;min-height:44px;padding:0 4px;font:20px var(--tnr);border-width:1px}
+.strip button.on{background:var(--acc);color:#1d2633}
+.strip button.off{opacity:.35}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.opts button{position:relative;height:clamp(110px,20vh,190px);border-radius:20px;padding:0}
+.opts button svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+.opts button.ok{background:var(--ok);border-color:var(--ok)}
+.opts button.no{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){.opts button.no{animation:none;opacity:.4}}
+.score{font-size:22px;font-weight:700;text-align:center;min-height:33px}
+.hint{color:var(--mute);font-size:14px;text-align:center;margin:0}
+[hidden]{display:none!important}
+@media(max-width:600px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:18px}.bar button{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>大小寫字母教室</h1>
+  <button id="tCard" aria-pressed="true">字卡</button>
+  <button id="tGame" aria-pressed="false">配對遊戲</button>
+  <label>教到 <select id="upto" aria-label="教到第幾個字母"></select></label>
+  <button id="fs">全螢幕</button>
+</header>
+
+<main id="card">
+  <div class="ptop" id="ptop" hidden><b>右邊：手寫筆順</b><span class="cap" id="cap" aria-live="polite"></span><button id="replay">重播</button><button id="close">收起</button></div>
+  <div class="fig" id="fig"><svg id="sv"></svg><canvas id="ink" aria-label="示範書寫區，用滑鼠或手指在線上寫字"></canvas></div>
+  <div class="bar">
+    <button id="prev">◀ 上一個</button>
+    <button id="play">筆順動畫</button>
+    <button id="vBoth" aria-pressed="true">Aa</button>
+    <button id="vUp" aria-pressed="false">A</button>
+    <button id="vLo" aria-pressed="false">a</button>
+    <button id="guide" aria-pressed="true">筆順提示</button>
+    <button id="trace" aria-pressed="false">描紅</button>
+    <button id="clr">擦掉</button>
+    <button id="say">念一次</button>
+    <button id="next">下一個 ▶</button>
+  </div>
+  <div class="strip" id="strip"></div>
+  <p class="hint">黃色底＝這個字母住在哪幾層樓（2樓、1樓、B1）。綠點是起筆的地方，紅色箭頭是寫的方向，數字是第幾筆（可用「筆順提示」開關）。按「筆順動畫」會在字卡右邊一筆一筆寫出來。可以直接在字卡上用滑鼠或手指示範；「描紅」讓字變淡照著描。左右鍵換字母、Enter 播放筆順、空白鍵念。</p>
+  <p class="hint">字型：EngTRESS © 2010 We-sing，CC BY-NC-SA</p>
+</main>
+
+<main id="game" hidden>
+  <div class="bar">
+    <button id="gUp" aria-pressed="true">看大寫，找小寫</button>
+    <button id="gLo" aria-pressed="false">看小寫，找大寫</button>
+  </div>
+  <div class="fig" id="qfig" title="點一下再念一次"><svg id="qsv"></svg></div>
+  <div class="opts" id="opts"></div>
+  <div class="score" id="score" aria-live="polite"></div>
+</main>
+
+<script>
+{
+// 手寫筆順資料：座標 y=0 第一線、100 第二線、200 第三線(基線)、300 第四線。[字寬, 第1筆, 第2筆, ...]
+const S={
+A:[120,'M60,0L0,200','M60,0L120,200','M22,135H98'],
+B:[100,'M0,0V200','M0,0H50C112,0 112,100 50,100H0M0,100H55C120,100 120,200 55,200H0'],
+C:[125,'M112.5,35.7A62,100 0 1 0 112.5,164.3'],
+D:[105,'M0,0V200','M0,0H35C130,0 130,200 35,200H0'],
+E:[95,'M0,0V200','M0,0H95','M0,100H80','M0,200H95'],
+F:[95,'M0,0V200','M0,0H95','M0,100H80'],
+G:[128,'M112.5,35.7A62,100 0 1 0 126,120','M80,120H126'],
+H:[100,'M0,0V200','M100,0V200','M0,100H100'],
+I:[60,'M30,0V200','M0,0H60','M0,200H60'],
+J:[85,'M85,0V145C85,217 0,217 0,155'],
+K:[100,'M0,0V200','M100,0L0,110L100,200'],
+L:[90,'M0,0V200H90'],
+M:[130,'M0,0V200','M0,0L65,200L130,0','M130,0V200'],
+N:[105,'M0,0V200','M0,0L105,200','M105,0V200'],
+O:[130,'M65,0A62,100 0 1 0 65,200A62,100 0 1 0 65,0'],
+P:[100,'M0,0V200','M0,0H50C112,0 112,110 50,110H0'],
+Q:[135,'M65,0A62,100 0 1 0 65,200A62,100 0 1 0 65,0','M80,140L130,200'],
+R:[105,'M0,0V200','M0,0H50C112,0 112,110 50,110H0','M50,110L105,200'],
+S:[118,'M110,32C95,-11 10,-12 10,50C10,105 115,95 115,150C115,214 18,214 4,170'],
+T:[110,'M0,0H110','M55,0V200'],
+U:[110,'M0,0V140C0,220 110,220 110,140V0'],
+V:[110,'M0,0L55,200L110,0'],
+W:[150,'M0,0L38,200L75,0L112,200L150,0'],
+X:[105,'M0,0L105,200','M105,0L0,200'],
+Y:[110,'M0,0L55,100','M110,0L55,100','M55,100V200'],
+Z:[100,'M0,0H100L0,200H100'],
+a:[85,'M62,106.7A40,50 0 1 0 82,150','M82,100V200'],
+b:[80,'M0,0V200','M0,150A40,50 0 0 1 80,150A40,50 0 0 1 0,150'],
+c:[80,'M74.8,121.3A40,50 0 1 0 74.8,178.7'],
+d:[85,'M62,106.7A40,50 0 1 0 82,150','M82,0V200'],
+e:[84,'M2,150H82A40,50 0 1 0 74.8,178.7'],
+f:[70,'M72,18C60,-9 30,-8 30,40V200','M0,100H65'],
+g:[85,'M62,106.7A40,50 0 1 0 82,150','M82,100V255C82,312 15,312 4,268'],
+h:[80,'M0,0V200','M0,135C8,88 80,88 80,140V200'],
+i:[20,'M10,100V200','M10,52V58'],
+j:[55,'M50,100V255C50,312 0,306 -5,280','M50,52V58'],
+k:[75,'M0,0V200','M72,100L0,155L75,200'],
+l:[20,'M10,0V200'],
+m:[120,'M0,100V200','M0,135C5,90 60,90 60,135V200','M60,135C65,90 120,90 120,135V200'],
+n:[80,'M0,100V200','M0,135C8,88 80,88 80,140V200'],
+o:[84,'M42,100A40,50 0 1 0 42,200A40,50 0 1 0 42,100'],
+p:[80,'M0,100V300','M0,150A40,50 0 0 1 80,150A40,50 0 0 1 0,150'],
+q:[85,'M62,106.7A40,50 0 1 0 82,150','M82,100V300'],
+r:[72,'M0,100V200','M0,140C10,100 46,94 72,112'],
+s:[78,'M72,116C60,94 10,94 10,124C10,152 75,146 75,176C75,206 14,206 2,184'],
+t:[65,'M30,35V200','M0,100H65'],
+u:[80,'M0,100V160C0,213 80,213 80,160','M80,100V200'],
+v:[84,'M0,100L42,200L84,100'],
+w:[120,'M0,100L30,200L60,100L90,200L120,100'],
+x:[80,'M0,100L80,200','M80,100L0,200'],
+y:[86,'M0,100L43,200','M86,100L22,300'],
+z:[80,'M0,100H80L0,200H80']};
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+// 一年級最常搞混的字母，出題時優先放進選項
+const LOOK={B:'DPQ',D:'BPQ',P:'BDQ',Q:'BDP',M:'NW',N:'MU',W:'MV',U:'NV',V:'UW',I:'LJ',L:'IJ',J:'IL',H:'N',E:'F',F:'E',G:'Q',T:'F',Y:'V'};
+const FLOORS=['2樓','1樓','B1'];
+const $=id=>document.getElementById(id);
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+let i=+store('abc-i')||0,view='both',upto=+store('abc-upto')||26,gMode='up',ans='',right=0,tries=0,lock=false,traceOn=false,guideOn=store('abc-guide')!=='0',handOn=false,playTok=0;
+
+function speak(L){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(L.toUpperCase());u.lang='en-US';u.rate=.8;speechSynthesis.speak(u)}catch(e){}
+}
+// 共用：畫四條線、樓層標籤、黃底（字母實際碰到的格子）
+function ruled(ys,W,LM,labels,boxes){
+  let h='';
+  boxes.forEach(([x,t,b,w])=>{for(let k=0;k<3;k++){const c0=ys[k],c1=ys[k+1],ov=Math.min(b,c1)-Math.max(t,c0);if(ov>(c1-c0)*.15)h+=`<rect class="zone" x="${x-18}" y="${c0}" width="${w+36}" height="${c1-c0}"/>`}});
+  h+=ys.map((y,n)=>`<line class="${n===2?'bl':'ln'}${n===1?' dash':''}" x1="${labels?-LM+100:-20}" x2="${W+30}" y1="${y}" y2="${y}"/>`).join('');
+  if(labels)h+=FLOORS.map((t,n)=>`<text class="lab" x="${-LM+4}" y="${(ys[n]+ys[n+1])/2}">${t}</text>`).join('');
+  return h;
+}
+
+// EngTRESS 字卡：四條線依字型實際高度畫（第1線＝上伸部頂、第2線＝x 高、第3線＝基線、第4線＝下伸部底）
+const mc=document.createElement('canvas').getContext('2d'),F=300;
+const m=s=>mc.measureText(s);
+function lineYs(){
+  mc.font=`${F}px ${getComputedStyle(document.documentElement).getPropertyValue('--tnr')}`;
+  const asc=Math.max(m('b').actualBoundingBoxAscent,m('H').actualBoundingBoxAscent),xh=m('x').actualBoundingBoxAscent,ds=m('p').actualBoundingBoxDescent;
+  return [0,asc-xh,asc,asc+ds];
+}
+// 手寫筆順字母畫在同一組線上：筆畫資料的 0/100/200/300 分段對應到字型的四條線
+// 筆粗 22 的一半往格子內收，讓筆畫外緣（不是中心線）剛好碰線，跟字型一樣
+const SX=ys=>(ys[2]-ys[0])/200;
+function mapIn(svg,ys,sel='.lt'){
+  const h=11,yl=[ys[0]+h,ys[1]+h,ys[2]-h,ys[3]-h],sx=SX(ys),Y=y=>{const k=Math.min(2,Math.max(0,Math.floor(y/100)));return yl[k]+(y-100*k)/100*(yl[k+1]-yl[k])};
+  svg.querySelectorAll(sel).forEach(g=>{const x0=+g.dataset.x,rb=g.getBBox(),fx=+g.dataset.fx,fw=+g.dataset.fw;
+    // data-fw：把筆畫左右撐到跟字型字母一樣寬（筆順提示要貼著字型的字）
+    const X=g.dataset.fw?x=>fx+h+(rb.width<1?(fw-2*h)/2:(x-rb.x)/rb.width*(fw-2*h)):x=>x0+x*sx;
+    g.querySelectorAll('.st').forEach(p=>{const l=p.getTotalLength(),n=Math.max(2,Math.ceil(l/2)),pts=[];
+      for(let k=0;k<=n;k++){const q=p.getPointAtLength(l*k/n);pts.push(`${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`)}
+      p.setAttribute('d','M'+pts.join('L'))})});
+}
+const strokes=(L,cls=()=>'')=>S[L].slice(1).map((d,k)=>`<path class="st${/V5[28]$/.test(d)?' dot':''}${cls(k)}" d="${d}"/>`).join('');
+// 筆順提示（課本式）：起筆綠點；每一筆旁邊（字母外側）一條紅色箭頭＋號碼，不壓在字上
+function guides(svg,ys,letters,fb){
+  svg.insertAdjacentHTML('beforeend',letters.map((L,n)=>`<g class="gd" data-fx="${fb[n][0]}" data-fw="${fb[n][3]}">${strokes(L)}</g>`).join(''));
+  mapIn(svg,ys,'.gd');
+  let out='';
+  svg.querySelectorAll('.gd').forEach((g,n)=>{const [bx,bt,bb,bw]=fb[n],cx=bx+bw/2,cy=(bt+bb)/2;
+    g.querySelectorAll('.st').forEach((p,k)=>{
+      const l=p.getTotalLength(),P=t=>p.getPointAtLength(Math.max(0,Math.min(l,t))),s0=P(0);
+      out+=`<circle class="start" cx="${s0.x}" cy="${s0.y}" r="13"/>`;
+      if(l<30){out+=`<text class="gn" x="${s0.x+38}" y="${s0.y}">${k+1}</text>`;return}
+      // 在轉角（方向變化 > 40°）把一筆切成幾段，每段各畫一條短箭頭，放在字母外側
+      const pts=[];for(let t=0;t<=l;t+=3)pts.push(P(t));pts.push(P(l));
+      const ang=[];for(let j=0;j<pts.length-1;j++)ang.push(Math.atan2(pts[j+1].y-pts[j].y,pts[j+1].x-pts[j].x));
+      // 在轉角、或彎的方向改變（S 的中間）時切段；記下每段總共轉了多少
+      const segs=[[0]],turn=[0];
+      for(let j=1;j<ang.length;j++){let d=ang[j]-ang[j-1];d=Math.atan2(Math.sin(d),Math.cos(d));
+        const flip=Math.abs(turn.at(-1))>.6&&Math.abs(d)>.005&&Math.sign(d)!==Math.sign(turn.at(-1));
+        if(Math.abs(d)>.7||flip){segs.push([j]);turn.push(0)}else{segs.at(-1).push(j);turn[turn.length-1]+=d}}
+      segs.forEach((sg,si)=>{
+        const q=sg.map(j=>pts[j]).concat([pts[sg.at(-1)+1]]);let len=0;for(let j=1;j<q.length;j++)len+=Math.hypot(q[j].x-q[j-1].x,q[j].y-q[j-1].y);
+        if(len<45&&si>0)return;
+        const nm=j=>{const a=q[Math.max(0,j-1)],b=q[Math.min(q.length-1,j+1)],d=Math.hypot(b.x-a.x,b.y-a.y)||1;return [-(b.y-a.y)/d,(b.x-a.x)/d]};
+        // 彎的段：箭頭放在彎的外側；直的段：放在離字母中心較遠的那一側
+        const mj=q.length>>1,[mx,my]=nm(mj),dv=mx*(q[mj].x-cx)+my*(q[mj].y-cy),tn=turn[si];
+        const sgn=Math.abs(tn)>.6?-Math.sign(tn):Math.abs(dv)>8?Math.sign(dv):(mx<-.3||(Math.abs(mx)<=.3&&my<0)?1:-1),D=36;
+        const j0=Math.floor(q.length*.15),j1=Math.ceil(q.length*.85),ar=[];
+        for(let j=j0;j<=j1&&j<q.length;j++){const [nx,ny]=nm(j);ar.push([q[j].x+sgn*nx*D,q[j].y+sgn*ny*D])}
+        if(ar.length<2)return;
+        out+=`<path class="ga" d="M${ar.map(v=>v[0].toFixed(1)+','+v[1].toFixed(1)).join('L')}" marker-end="url(#ah)"/>`;
+        if(si===0){const [x0,y0]=ar[0],[x1,y1]=ar[1],d=Math.hypot(x1-x0,y1-y0)||1;out+=`<text class="gn" x="${x0-(x1-x0)/d*26}" y="${y0-(y1-y0)/d*26}">${k+1}</text>`}
+      });
+    });
+    g.remove();
+  });
+  svg.insertAdjacentHTML('beforeend',`<defs><marker id="ah" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--base)"/></marker></defs><g class="guide">${out}</g>`);
+}
+function tnr(svg,letters,labels=true,hand=false,guide=false){
+  const ys=lineYs(),asc=ys[2],gap=F*.3,LM=labels?140:30;let x=0;const boxes=[],txt=[];
+  letters.forEach(L=>{const g=m(L);boxes.push([x-g.actualBoundingBoxLeft,asc-g.actualBoundingBoxAscent,asc+g.actualBoundingBoxDescent,g.actualBoundingBoxLeft+g.actualBoundingBoxRight]);
+    txt.push(`<text class="tn" x="${x}" y="${asc}" font-size="${F}">${L}</text>`);x+=g.width+gap});
+  let hs='',sep=0;
+  if(hand){sep=x-gap/2;x+=gap*.6;letters.forEach(L=>{hs+=`<g class="lt" data-x="${x}">${strokes(L)}</g>`;x+=S[L][0]*SX(ys)+gap})}
+  const W=x-gap;
+  const fb=boxes.slice();
+  svg.setAttribute('viewBox',`${-LM} ${guide?-70:-30} ${W+LM+(guide?90:40)} ${ys[3]+(guide?140:60)}`);
+  svg.innerHTML=txt.join('')+(hand?`<line class="sep" x1="${sep}" x2="${sep}" y1="-20" y2="${ys[3]+20}"/>`+hs+'<circle class="start pen" r="14" visibility="hidden"/>':'');
+  mapIn(svg,ys);
+  svg.querySelectorAll('.lt').forEach(g=>{const b=g.getBBox();boxes.push([b.x,b.y,b.y+b.height,b.width])});
+  svg.insertAdjacentHTML('afterbegin',ruled(ys,W,LM,labels,boxes));
+  if(guide)guides(svg,ys,letters,fb);
+}
+
+async function play(){
+  handOn=true;drawCard();const tok=playTok,sv=$('sv');
+  const groups=[...sv.querySelectorAll('.lt')],dot=sv.querySelector('.pen'),ls=letters();
+  sv.querySelectorAll('.st').forEach(p=>{const l=p.getTotalLength();p.style.strokeDasharray=l;p.style.strokeDashoffset=l});
+  for(let gi=0;gi<groups.length;gi++){
+    const ps=[...groups[gi].querySelectorAll('.st')],tx=0;
+    for(let n=0;n<ps.length;n++){
+      if(tok!==playTok)return;
+      const p=ps[n],l=p.getTotalLength(),q=p.getPointAtLength(0);
+      $('cap').textContent=`${ls[gi]}：第 ${n+1} 筆（共 ${ps.length} 筆）`;
+      dot.setAttribute('cx',tx+q.x);dot.setAttribute('cy',q.y);dot.setAttribute('visibility','visible');p.classList.add('cur');
+      await new Promise(r=>setTimeout(r,400));
+      const ms=Math.max(500,l*4);
+      for(let t=0;t<ms;t+=20){if(tok!==playTok)return;const k=t/ms;p.style.strokeDashoffset=l*(1-k*k*(3-2*k));await new Promise(r=>setTimeout(r,20))}
+      p.style.strokeDashoffset=0;p.classList.remove('cur');
+    }
+  }
+  dot.setAttribute('visibility','hidden');$('cap').textContent='寫完了！';
+}
+function closePanel(){handOn=false;drawCard()}
+
+function letters(){const L=AZ[i];return view==='up'?[L]:view==='lo'?[L.toLowerCase()]:[L,L.toLowerCase()]}
+function drawCard(){
+  playTok++;tnr($('sv'),letters(),true,handOn,guideOn);$('sv').classList.toggle('faint',traceOn);clearInk();
+  $('ptop').hidden=!handOn;$('cap').textContent='按「重播」看筆順';
+  $('strip').innerHTML=AZ.map((x,n)=>`<button data-n="${n}" class="${n===i?'on':n>=upto?'off':''}" aria-label="${x}">${x}${x.toLowerCase()}</button>`).join('');
+  store('abc-i',i);
+}
+function go(d){i=(i+d+26)%26;drawCard()}
+function setView(v){view=v;['Both','Up','Lo'].forEach(k=>$('v'+k).setAttribute('aria-pressed',k.toLowerCase()===v));drawCard()}
+
+// 老師示範書寫：在 ink 畫布上用滑鼠/觸控/觸控筆寫
+let pen=null;const ink=$('ink'),ix=ink.getContext('2d');
+function clearInk(){const r=devicePixelRatio||1;ink.width=ink.clientWidth*r;ink.height=ink.clientHeight*r;ix.setTransform(r,0,0,r,0,0)}
+ink.onpointerdown=e=>{ink.setPointerCapture(e.pointerId);pen=[e.offsetX,e.offsetY]};
+ink.onpointermove=e=>{if(!pen)return;ix.strokeStyle='#1f6fd1';ix.lineWidth=Math.max(6,ink.clientHeight/40);ix.lineCap=ix.lineJoin='round';
+  ix.beginPath();ix.moveTo(...pen);ix.lineTo(e.offsetX,e.offsetY);ix.stroke();pen=[e.offsetX,e.offsetY]};
+ink.onpointerup=ink.onpointercancel=()=>pen=null;
+
+function pool(){return AZ.slice(0,Math.max(upto,4))}
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function newQ(){
+  const P=pool(),A=P[Math.floor(Math.random()*P.length)];ans=A;lock=false;
+  const set=new Set([A,...shuffle((LOOK[A]||'').split('').filter(x=>P.includes(x))).slice(0,2)]);
+  while(set.size<4)set.add(P[Math.floor(Math.random()*P.length)]);
+  tnr($('qsv'),[gMode==='up'?A:A.toLowerCase()]);
+  $('opts').innerHTML=shuffle([...set]).map(x=>`<button data-x="${x}" aria-label="${gMode==='up'?x.toLowerCase():x}"><svg></svg></button>`).join('');
+  $('opts').querySelectorAll('button').forEach(b=>tnr(b.firstChild,[gMode==='up'?b.dataset.x.toLowerCase():b.dataset.x],false));
+  speak(A);
+}
+function pick(b){
+  if(lock)return;tries++;
+  if(b.dataset.x===ans){lock=true;right++;b.classList.add('ok');speak(ans);setTimeout(newQ,900)}
+  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}
+  $('score').textContent=`答對 ${right} 題（共點了 ${tries} 次）`;
+}
+function setGame(m){gMode=m;$('gUp').setAttribute('aria-pressed',m==='up');$('gLo').setAttribute('aria-pressed',m==='lo');newQ()}
+function tab(g){playTok++;$('card').hidden=g;$('game').hidden=!g;$('tCard').setAttribute('aria-pressed',!g);$('tGame').setAttribute('aria-pressed',g);g?newQ():drawCard()}
+
+$('upto').innerHTML=AZ.map((x,n)=>`<option value="${n+1}">${x}${n===25?'（全部）':''}</option>`).join('');
+$('upto').value=upto;
+$('upto').onchange=e=>{upto=+e.target.value;store('abc-upto',upto);$('game').hidden?drawCard():newQ()};
+$('tCard').onclick=()=>tab(false);$('tGame').onclick=()=>tab(true);
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('play').onclick=$('replay').onclick=play;$('close').onclick=closePanel;
+$('vBoth').onclick=()=>setView('both');$('vUp').onclick=()=>setView('up');$('vLo').onclick=()=>setView('lo');
+$('guide').setAttribute('aria-pressed',guideOn);
+$('guide').onclick=()=>{guideOn=!guideOn;store('abc-guide',guideOn?'1':'0');$('guide').setAttribute('aria-pressed',guideOn);drawCard()};
+$('say').onclick=()=>speak(AZ[i]);$('clr').onclick=clearInk;
+$('trace').onclick=()=>{traceOn=!traceOn;$('trace').setAttribute('aria-pressed',traceOn);$('sv').classList.toggle('faint',traceOn)};
+$('qfig').onclick=()=>speak(ans);
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b){i=+b.dataset.n;drawCard();speak(AZ[i])}};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(b)pick(b)};
+$('gUp').onclick=()=>setGame('up');$('gLo').onclick=()=>setGame('lo');
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.addEventListener('keydown',e=>{
+  if($('card').hidden||e.target.closest('select,button'))return;
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);else if(e.key==='Enter')play();else if(e.key===' '){e.preventDefault();speak(AZ[i])}
+});
+const ro=new ResizeObserver(clearInk);ro.observe(ink);
+console.assert(AZ.every(L=>S[L]&&S[L.toLowerCase()]),'每個字母都要有大小寫筆畫資料');
+// 字型載入後才量得準：先畫一次，EngTRESS 載入後再畫一次
+drawCard();
+document.fonts.load(`${F}px EngTRESS`).then(()=>document.fonts.ready).then(()=>$('game').hidden?drawCard():newQ(),()=>{});
+}
+</script>
+</body>
+</html>
