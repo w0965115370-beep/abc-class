@@ -18,6 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(3vw,12px);border-bottom:2px solid var(--line)}
 h1{font-size:22px;margin:0 auto 0 0;line-height:1.1}
+#tTeam{font-weight:700;min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
 button,select{font:inherit;font-weight:700;min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
 button:focus-visible,select:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true]{background:var(--acc);color:#1d2633;border-color:#1d2633}
@@ -68,6 +69,7 @@ svg .start{fill:var(--ok);stroke:#fff;stroke-width:4}
   <h1>大小寫字母教室</h1>
   <button id="tCard" aria-pressed="true">字卡</button>
   <button id="tGame" aria-pressed="false">配對遊戲</button>
+  <a id="tTeam" href="team.html">分組賽跑</a>
   <label>教到 <select id="upto" aria-label="教到第幾個字母"></select></label>
   <button id="fs">全螢幕</button>
 </header>
@@ -102,6 +104,7 @@ svg .start{fill:var(--ok);stroke:#fff;stroke-width:4}
   <div class="score" id="score" aria-live="polite"></div>
 </main>
 
+<script src="voice.js"></script>
 <script>
 {
 // 手寫筆順資料：座標 y=0 第一線、100 第二線、200 第三線(基線)、300 第四線。[字寬, 第1筆, 第2筆, ...]
@@ -166,9 +169,6 @@ const $=id=>document.getElementById(id);
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 let i=+store('abc-i')||0,view='both',upto=+store('abc-upto')||26,gMode='up',ans='',right=0,tries=0,lock=false,traceOn=false,guideOn=store('abc-guide')!=='0',handOn=false,playTok=0;
 
-function speak(L){
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(L.toUpperCase());u.lang='en-US';u.rate=.8;speechSynthesis.speak(u)}catch(e){}
-}
 // 共用：畫四條線、樓層標籤、黃底（字母實際碰到的格子）
 function ruled(ys,W,LM,labels,boxes){
   let h='';

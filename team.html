@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字母分組賽跑</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:EngTRESS;src:url(font/EngTRESS-A.ttf) format("truetype");font-display:block}
+/* 跟字卡同一套顏色；投影在教室前面，字要大、每排一個顏色 */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#14202e);--ink:light-dark(#1d2633,#f3f1ea);--line:light-dark(#7aa7d8,#4f7aa8);--base:light-dark(#e0453a,#ff6b5f);--acc:#ffc928;--card:light-dark(#ffffff,#1b2a3b);--mute:light-dark(#5d6672,#a9b3bf);--ok:#2f9e5a;--tnr:EngTRESS,"Andika",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px max(3vw,12px);border-bottom:2px solid var(--line)}
+h1{font-size:22px;margin:0 auto 0 0;line-height:1.1}
+a.btn,button,select{font:inherit;font-weight:700;min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,select:focus-visible,a.btn:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#1d2633;border-color:#1d2633}
+.go{background:var(--base);color:#fff;border-color:var(--base);font-size:26px;min-height:64px;padding:6px 40px}
+[hidden]{display:none!important}
+
+/* 設定 */
+#setup{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.row>b{font-size:20px;min-width:5em;text-align:right}
+#setup .hint{color:var(--mute);font-size:15px;max-width:40em;text-align:center;margin:0}
+
+/* 比賽：左邊跑道（每排一條，由下往上跑），右邊題目 */
+/* 學生個子小、用觸控螢幕：答案按鈕整排放在畫面最底下；老師用的按鈕放在最上面 */
+#race{flex:1;display:grid;grid-template-columns:minmax(260px,34%) 1fr;grid-template-rows:1fr auto;grid-template-areas:"track stage" "ans ans";gap:12px;padding:10px max(2vw,12px) 8px}
+#track{grid-area:track}#stage{grid-area:stage}#ans{grid-area:ans;display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,4fr);gap:12px}
+#track{display:grid;gap:8px;background:var(--card);border-radius:20px;padding:10px;box-shadow:0 6px 0 light-dark(#e9e2cc,#0c141d)}
+.lane{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:4px;border-radius:14px;padding:6px 2px;transition:background .3s}
+.lane.now{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.lane .road{position:relative;width:100%;border-left:3px dashed var(--line);border-right:3px dashed var(--line);background:repeating-linear-gradient(to top,transparent 0 calc(var(--step) - 2px),color-mix(in srgb,var(--line) 45%,transparent) calc(var(--step) - 2px) var(--step))}
+.lane .road::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 8px,var(--card) 8px 16px)}
+.tok{position:absolute;left:50%;width:min(46px,90%);aspect-ratio:1;border-radius:50%;background:var(--c);color:#fff;font:900 24px/1 "Noto Sans TC",sans-serif;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.25);transform:translate(-50%,50%);transition:bottom .6s cubic-bezier(.3,1.6,.5,1)}
+.lane .nm{font-weight:900;font-size:17px;color:var(--c);white-space:nowrap}
+.lane .pts{font-weight:900;font-size:22px;margin-top:24px;text-align:center}
+.lane .adj{display:flex;gap:2px}
+.lane .adj button{min-height:30px;min-width:30px;padding:0;font-size:16px;border-width:1px;border-radius:8px;opacity:.55}
+.lane .adj button:hover{opacity:1}
+
+#stage{display:flex;flex-direction:column;gap:12px}
+#who{font-size:clamp(28px,5vw,52px);font-weight:900;text-align:center;line-height:1.2;color:var(--c);min-height:1.2em}
+#q{flex:1;min-height:120px;background:var(--card);border-radius:20px;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 0 light-dark(#e9e2cc,#0c141d);position:relative}
+#q .big{font:clamp(100px,22vh,240px)/1 var(--tnr)}
+#q .ear{font-size:clamp(28px,4vw,40px);font-weight:900;color:var(--mute);text-align:center}
+#q small{position:absolute;bottom:8px;right:14px;color:var(--mute);font-size:14px}
+#opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#opts button,#replay{height:clamp(140px,27vh,250px)}
+#replay{border-radius:20px;font-size:clamp(18px,2.2vw,26px);padding:4px;background:var(--acc);color:#1d2633;border-color:#1d2633}
+#opts button{border-radius:20px;font:clamp(70px,13vh,140px)/1 var(--tnr);font-weight:400;padding:0}
+#opts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+#opts button.no{animation:shake .35s;opacity:.3}
+#msg{font-size:26px;font-weight:900;text-align:center;min-height:39px}
+.ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes pop{50%{transform:translate(-50%,50%) scale(1.35)}}
+.tok.pop{animation:pop .5s}
+
+/* 結果 */
+#end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px 16px}
+#end h2{font-size:clamp(32px,6vw,56px);margin:0}
+#podium{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;justify-content:center}
+.pd{display:flex;flex-direction:column;align-items:center;gap:6px;width:clamp(90px,13vw,140px)}
+.pd .bar{width:100%;background:var(--c);border-radius:14px 14px 0 0;color:#fff;font-weight:900;font-size:clamp(22px,3vw,34px);display:grid;place-items:center}
+.pd b{font-size:22px;color:var(--c)}
+.pd span{font-size:18px}
+
+@media(prefers-reduced-motion:reduce){.tok{transition:none}.tok.pop,#opts button.no{animation:none}}
+@media(max-width:760px){#race{grid-template-columns:1fr;grid-template-rows:auto auto auto;grid-template-areas:"track" "stage" "ans"}#track{min-height:240px}#opts{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>字母分組賽跑</h1>
+  <span class="ctl" id="ctl" hidden><button id="skip">跳過這題</button><button id="stop">結束比賽</button></span>
+  <a class="btn" href="./">回字卡</a>
+  <button id="fs">全螢幕</button>
+</header>
+
+<main id="setup">
+  <div class="row"><b>幾組</b><span id="nTeam"></span></div>
+  <div class="row"><b>玩什麼</b>
+    <button data-mode="listen" aria-pressed="true">聽音找字母</button>
+    <button data-mode="up" aria-pressed="false">大寫找小寫</button>
+    <button data-mode="lo" aria-pressed="false">小寫找大寫</button>
+  </div>
+  <div class="row"><b>每組答幾題</b><span id="nRound"></span></div>
+  <div class="row"><b>聲音</b><select id="voice" aria-label="念字母的聲音"></select><button id="tryV">試聽</button></div>
+  <div class="row"><b>教到</b><select id="upto" aria-label="教到第幾個字母"></select></div>
+  <button class="go" id="start">開始比賽</button>
+  <p class="hint">一排一組，輪流派一位上台點答案。第一次就點對，自己那排往前跑一格；點錯可以再試，但這題不前進。點題目可以再聽一次。跑道下面的 ＋／− 是老師加減分用的。</p>
+</main>
+
+<main id="race" hidden>
+  <div id="track"></div>
+  <div id="stage">
+    <div id="who" aria-live="polite"></div>
+    <div id="q" title="點一下再聽一次"></div>
+    <div id="msg" aria-live="polite"></div>
+  </div>
+  <div id="ans"><button id="replay">再聽<br>一次</button><div id="opts"></div></div>
+</main>
+
+<main id="end" hidden>
+  <h2>比賽結束！</h2>
+  <div id="podium"></div>
+  <div class="ctl"><button class="go" id="again">再玩一次</button><button id="back">換設定</button></div>
+</main>
+
+<script src="voice.js"></script>
+<script>
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+// 一年級最常搞混的字母，出題時優先放進選項（跟字卡的配對遊戲同一份）
+const LOOK={B:'DPQ',D:'BPQ',P:'BDQ',Q:'BDP',M:'NW',N:'MU',W:'MV',U:'NV',V:'UW',I:'LJ',L:'IJ',J:'IL',H:'N',E:'F',F:'E',G:'Q',T:'F',Y:'V'};
+const COLORS=['#e0453a','#f08a1c','#c9a400','#2f9e5a','#2f6fd6','#8a4fd0'];
+const $=id=>document.getElementById(id);
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+let teams=+store('team-n')||6,rounds=+store('team-r')||3,mode=store('team-mode')||'listen',upto=+store('abc-upto')||26;
+let pos=[],turn=0,ans='',first=true,lock=false,recent=[];
+
+// 答對／答錯的提示音
+let ac;
+function beep(ok){try{ac=ac||new AudioContext();const t=ac.currentTime;(ok?[660,880]:[220]).forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type=ok?'triangle':'square';g.gain.setValueAtTime(.12,t+k*.12);g.gain.exponentialRampToValueAtTime(.001,t+k*.12+.25);o.connect(g).connect(ac.destination);o.start(t+k*.12);o.stop(t+k*.12+.3)})}catch(e){}}
+
+const pick=(id,vals,cur,set)=>{$(id).innerHTML=vals.map(v=>`<button data-v="${v}" aria-pressed="${v===cur}">${v}</button>`).join('');
+  $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;set(+b.dataset.v);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+pick('nTeam',[2,3,4,5,6],teams,v=>{teams=v;store('team-n',v)});
+pick('nRound',[2,3,4,5],rounds,v=>{rounds=v;store('team-r',v)});
+document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.mode===mode);b.onclick=()=>{mode=b.dataset.mode;store('team-mode',mode);document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b))}});
+$('upto').innerHTML=AZ.map((x,n)=>n<3?'':`<option value="${n+1}">${x}${n===25?'（全部）':''}</option>`).join('');
+$('upto').value=Math.max(4,upto);
+// 列出這台裝置的英文語音，自動選好的那個；老師換了就記住（字卡頁也會用）
+function listVoices(){const vs=enVoices(),cur=pickVoice();
+  $('voice').innerHTML=vs.length?vs.map(v=>`<option${v===cur?' selected':''}>${v.name.replace(/[<&]/g,'')}</option>`).join(''):'<option>這台裝置沒有英文語音</option>';$('voice').disabled=!vs.length}
+listVoices();try{speechSynthesis.addEventListener('voiceschanged',listVoices)}catch(e){}
+$('voice').onchange=e=>{store('abc-voice',e.target.value);speak('B')};$('tryV').onclick=()=>speak('ABC'.split('')[Math.random()*3|0]);
+$('upto').onchange=e=>{upto=+e.target.value;store('abc-upto',upto)};
+
+function show(id){['setup','race','end'].forEach(x=>$(x).hidden=x!==id);$('ctl').hidden=id!=='race'}
+function start(){pos=Array(teams).fill(0);turn=0;recent=[];drawTrack();show('race');next()}
+function drawTrack(){
+  $('track').style.gridTemplateColumns=`repeat(${teams},minmax(0,1fr))`;
+  $('track').innerHTML=pos.map((p,k)=>`<div class="lane" style="--c:${COLORS[k]}"><div class="nm">第${k+1}排</div><div class="road"><div class="tok">${k+1}</div></div><div><div class="pts">${p}</div><div class="adj"><button data-t="${k}" data-d="-1" aria-label="第${k+1}排減一分">−</button><button data-t="${k}" data-d="1" aria-label="第${k+1}排加一分">＋</button></div></div></div>`).join('');
+  place();
+}
+// 跑道格數＝每組題數；老師加分超過時跑道跟著變長，大家按比例往下縮
+function place(pop){
+  const lanes=$('track').querySelectorAll('.lane'),cur=turn%teams,len=Math.max(rounds,...pos);
+  lanes.forEach((ln,k)=>{const road=ln.querySelector('.road'),tok=ln.querySelector('.tok');
+    road.style.setProperty('--step',100/len+'%');
+    tok.style.bottom=pos[k]/len*100+'%';
+    ln.querySelector('.pts').textContent=pos[k];
+    ln.classList.toggle('now',k===cur&&!$('race').hidden);
+    if(k===pop){tok.classList.remove('pop');void tok.offsetWidth;tok.classList.add('pop')}});
+}
+$('track').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=+b.dataset.t;pos[k]=Math.max(0,pos[k]+ +b.dataset.d);place(k)};
+
+function next(){
+  if(turn>=teams*rounds)return finish();
+  const cur=turn%teams,pool=AZ.slice(0,Math.max(upto,4));
+  // 最近出過的字母先不要再出
+  const fresh=pool.filter(x=>!recent.includes(x));
+  ans=shuffle(fresh.length?fresh:pool)[0];recent=[...recent,ans].slice(-Math.min(6,pool.length-1));
+  const near=(LOOK[ans]||'').split('').filter(x=>pool.includes(x));
+  const opts=shuffle([ans,...shuffle(near).slice(0,2),...shuffle(pool.filter(x=>x!==ans&&!near.includes(x)))].slice(0,4));
+  const lower=mode==='up'||(mode==='listen'&&Math.random()<.5);
+  const face=x=>lower?x.toLowerCase():x;
+  first=true;lock=false;
+  const who=$('who');who.style.setProperty('--c',COLORS[cur]);who.textContent=`第${cur+1}排 上台！（第 ${Math.floor(turn/teams)+1} 輪）`;
+  $('q').innerHTML=mode==='listen'?'<div class="ear">仔細聽，點出聽到的字母</div><small>點這裡再聽一次</small>':`<div class="big">${mode==='up'?ans:ans.toLowerCase()}</div><small>點這裡聽讀音</small>`;
+  $('opts').innerHTML=opts.map(x=>`<button data-l="${x}" aria-label="${x}">${face(x)}</button>`).join('');
+  $('msg').textContent='';
+  place();
+  if(mode==='listen')setTimeout(()=>speak(ans),400);
+}
+$('q').onclick=$('replay').onclick=()=>speak(ans);
+$('opts').onclick=e=>{
+  const b=e.target.closest('button');if(!b||lock||b.classList.contains('no'))return;
+  const cur=turn%teams;
+  if(b.dataset.l===ans){
+    lock=true;b.classList.add('ok');beep(true);speak(ans);
+    if(first){pos[cur]++;$('msg').textContent=`答對了！第${cur+1}排前進一格`}else $('msg').textContent='找到了！下次要一次就對喔';
+    place(first?cur:undefined);turn++;setTimeout(next,1800);
+  }else{first=false;b.classList.add('no');beep(false);$('msg').textContent='再找找看！'}
+};
+$('skip').onclick=()=>{if(lock)return;turn++;next()};
+$('stop').onclick=finish;
+
+function finish(){
+  show('end');
+  const order=pos.map((p,k)=>[p,k]).sort((a,b)=>b[0]-a[0]),max=Math.max(1,order[0][0]);
+  // 同分同名次
+  let rank=0;
+  $('podium').innerHTML=order.map(([p,k],n)=>{if(n===0||p<order[n-1][0])rank=n+1;
+    return `<div class="pd" style="--c:${COLORS[k]}"><span>第 ${rank} 名</span><div class="bar" style="height:${56+p/max*180}px">${p}</div><b>第${k+1}排</b></div>`}).join('');
+}
+$('start').onclick=start;$('again').onclick=start;$('back').onclick=()=>show('setup');
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+</script>
+</body>
+</html>
